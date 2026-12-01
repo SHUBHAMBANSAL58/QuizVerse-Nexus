@@ -1,0 +1,6 @@
+{
+  "name": "QuizVerse Nexus",
+  "description": "AI-powered quiz, learning, and assessment ecosystem with live multiplayer arena, adaptive analytics, and verified certificates.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,525 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public non-PII profile summary for QuizVerse Nexus learners and creators.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "creator", "instructor", "organization"]
+        },
+        "xp": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "xp", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Owner-isolated PII and workspace preference record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "locale": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "locale", "timezone", "createdAt", "updatedAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Learner study note or audio transcript synced across devices.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["manual", "transcript", "nexus_mind"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "topic", "title", "content", "sourceType", "createdAt", "updatedAt"]
+    },
+    "SharedQuizSummary": {
+      "title": "SharedQuizSummary",
+      "description": "Cloud-synced assessment metadata catalog entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced"]
+        },
+        "questionCount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "creatorName", "title", "category", "difficulty", "questionCount", "status", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII global leaderboard ranking summary keyed by total mastery percentage.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "creator", "instructor", "organization"]
+        },
+        "totalMasteryPct": {
+          "type": "number"
+        },
+        "completedAssessments": {
+          "type": "number"
+        },
+        "xp": {
+          "type": "number"
+        },
+        "recentCategory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "recentQuizTitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "totalMasteryPct", "completedAssessments", "xp", "updatedAt"]
+    },
+    "UserAchievementDocument": {
+      "title": "UserAchievementDocument",
+      "description": "Owner-scoped root user document storing earned achievement badges, milestone unlock timestamps, and daily quizzing streak counts without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "earnedBadgeCount": {
+          "type": "number"
+        },
+        "badgeKeys": {
+          "type": "array",
+          "description": "Bounded list (max 25) of unlocked milestone badge keys."
+        },
+        "achievements": {
+          "type": "array",
+          "description": "Bounded list (max 25) of earned achievement records ({ badgeKey, title, description, awardedAt })."
+        },
+        "streakDays": {
+          "type": "number",
+          "description": "Current consecutive days of active quizzing (0..3650)."
+        },
+        "bestStreakDays": {
+          "type": "number",
+          "description": "Longest consecutive days of active quizzing (0..3650)."
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Latest active quizzing UTC date string (YYYY-MM-DD) or empty string."
+        },
+        "activeDates": {
+          "type": "array",
+          "description": "Bounded list (max 31) of recent active quizzing UTC date strings."
+        },
+        "lastCheckInDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "lastReflection": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "checkInCount": {
+          "type": "number"
+        },
+        "recentCheckIns": {
+          "type": "array",
+          "description": "Bounded list (max 14) of daily reflection check-ins."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "earnedBadgeCount",
+        "badgeKeys",
+        "achievements",
+        "streakDays",
+        "bestStreakDays",
+        "lastActiveDate",
+        "activeDates",
+        "updatedAt"
+      ]
+    },
+    "QuizDraft": {
+      "title": "QuizDraft",
+      "description": "Owner-isolated Cloud Quiz Studio draft.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "maxLength": 80 },
+        "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "durationMinutes": { "type": "number" },
+        "passingScore": { "type": "number" },
+        "extendedTime": { "type": "boolean" },
+        "randomizeQuestions": { "type": "boolean" },
+        "questionCount": { "type": "number" },
+        "draftJson": { "type": "string", "maxLength": 32000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "category", "difficulty", "durationMinutes", "passingScore", "extendedTime", "randomizeQuestions", "questionCount", "draftJson", "createdAt", "updatedAt"]
+    },
+    "QuizPeerReview": {
+      "title": "QuizPeerReview",
+      "description": "Structured peer review on a public quiz.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "quizId": { "type": "string", "maxLength": 128 },
+        "reviewerId": { "type": "string", "maxLength": 128 },
+        "reviewerName": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "number" },
+        "clarityScore": { "type": "number" },
+        "accuracyScore": { "type": "number" },
+        "feedback": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "quizId", "reviewerId", "reviewerName", "rating", "clarityScore", "accuracyScore", "feedback", "createdAt", "updatedAt"]
+    },
+    "DifficultyRating": {
+      "title": "DifficultyRating",
+      "description": "User-submitted perceived difficulty rating (1-5).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "quizId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "perceivedDifficulty": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "quizId", "userId", "perceivedDifficulty", "updatedAt"]
+    },
+    "WeeklyChallengeProgress": {
+      "title": "WeeklyChallengeProgress",
+      "description": "Per-user weekly challenge progress tracking.",
+      "type": "object",
+      "properties": {
+        "challengeId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "progress": { "type": "number" },
+        "target": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "deadlineIso": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["challengeId", "userId", "title", "progress", "target", "completed", "deadlineIso", "updatedAt"]
+    },
+    "PollVote": {
+      "title": "PollVote",
+      "description": "Single vote per verified user on a Community Pulse poll.",
+      "type": "object",
+      "properties": {
+        "pollId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "optionId": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pollId", "userId", "optionId", "updatedAt"]
+    },
+    "DuelRecord": {
+      "title": "DuelRecord",
+      "description": "Head-to-head quiz duel state and score summary.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "roomCode": { "type": "string", "maxLength": 16 },
+        "quizId": { "type": "string", "maxLength": 128 },
+        "quizTitle": { "type": "string", "maxLength": 180 },
+        "challengerId": { "type": "string", "maxLength": 128 },
+        "challengerName": { "type": "string", "maxLength": 80 },
+        "opponentId": { "type": "string", "maxLength": 128 },
+        "opponentName": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "active", "completed", "declined"] },
+        "challengerScore": { "type": "number" },
+        "opponentScore": { "type": "number" },
+        "winnerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomCode", "quizId", "quizTitle", "challengerId", "challengerName", "opponentId", "opponentName", "status", "challengerScore", "opponentScore", "createdAt", "updatedAt"]
+    },
+    "DuelLeaderboardEntry": {
+      "title": "DuelLeaderboardEntry",
+      "description": "Public duel win/loss/points leaderboard record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "wins": { "type": "number" },
+        "losses": { "type": "number" },
+        "draws": { "type": "number" },
+        "duelPoints": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "wins", "losses", "draws", "duelPoints", "updatedAt"]
+    },
+    "UserPerformanceSummary": {
+      "title": "UserPerformanceSummary",
+      "description": "Owner-isolated past performance and mastery trend summary used by the AI-Driven Learning Feed.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "overallAccuracy": { "type": "number" },
+        "completedCount": { "type": "number" },
+        "trendDeltaPct": { "type": "number" },
+        "weakTopics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "topic": { "type": "string", "maxLength": 100 },
+              "masteryPct": { "type": "number" }
+            },
+            "required": ["topic", "masteryPct"]
+          }
+        },
+        "categoryMastery": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "category": { "type": "string", "maxLength": 80 },
+              "masteryPct": { "type": "number" },
+              "attempts": { "type": "number" }
+            },
+            "required": ["category", "masteryPct", "attempts"]
+          }
+        },
+        "completedQuizIds": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 128 }
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "overallAccuracy", "completedCount", "trendDeltaPct", "weakTopics", "categoryMastery", "completedQuizIds", "updatedAt"]
+    },
+    "PublicActivityEvent": {
+      "title": "PublicActivityEvent",
+      "description": "Public anonymized quiz completion stream event without PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorAlias": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "quizTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "scorePct": { "type": "number" },
+        "passed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorId", "actorAlias", "category", "quizTitle", "scorePct", "passed", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/public/profile": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public non-PII profile summary document."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner-only PII document containing email and localization."
+    },
+    "/users/{userId}/studyNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Personal study notes and transcribed audio notes."
+    },
+    "/users/{userId}/challengeProgress/{challengeId}": {
+      "schema": { "$ref": "#/entities/WeeklyChallengeProgress" },
+      "description": "Owner-isolated weekly challenge progress records."
+    },
+    "/users/{userId}/performance/summary": {
+      "schema": { "$ref": "#/entities/UserPerformanceSummary" },
+      "description": "Owner-isolated past performance & mastery trends powering the AI-Driven Learning Feed."
+    },
+    "/sharedQuizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/SharedQuizSummary" },
+      "description": "Published or draft assessment metadata shared in Firestore."
+    },
+    "/quizDrafts/{draftId}": {
+      "schema": { "$ref": "#/entities/QuizDraft" },
+      "description": "Owner-isolated Quiz Studio cloud drafts."
+    },
+    "/quizPeerReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/QuizPeerReview" },
+      "description": "Public structured peer reviews on quizzes."
+    },
+    "/quizDifficultyRatings/{ratingId}": {
+      "schema": { "$ref": "#/entities/DifficultyRating" },
+      "description": "Perceived difficulty ratings submitted by learners."
+    },
+    "/communityPolls/{pollId}/votes/{userId}": {
+      "schema": { "$ref": "#/entities/PollVote" },
+      "description": "Single vote per verified user on Community Pulse polls."
+    },
+    "/duels/{duelId}": {
+      "schema": { "$ref": "#/entities/DuelRecord" },
+      "description": "Participant-accessible 1v1 quiz duel match state."
+    },
+    "/duelLeaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/DuelLeaderboardEntry" },
+      "description": "Public Quiz Duel win/loss/points leaderboard."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII global leaderboard entries ranked by total mastery percentage."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAchievementDocument" },
+      "description": "User document storing unlocked achievement milestone records, badge counts, daily quizzing streak tracking, and daily check-in reflections."
+    },
+    "/publicActivity/{activityId}": {
+      "schema": { "$ref": "#/entities/PublicActivityEvent" },
+      "description": "Public anonymized community quiz completions stream."
+    }
+  }
+}
