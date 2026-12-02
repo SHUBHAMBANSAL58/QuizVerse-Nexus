@@ -820,53 +820,73 @@ export function buildSandboxedWorkerSource(params: {
   const serializedTests = JSON.stringify(params.testCases);
   const fnName = JSON.stringify(params.functionName);
   return `
-    "use strict";
-    // Shadow network, storage & worker escape globals inside isolated browser worker
-    const fetch = undefined;
-    const XMLHttpRequest = undefined;
-    const WebSocket = undefined;
-    const importScripts = undefined;
-    const EventSource = undefined;
-    const Worker = undefined;
-    const SharedWorker = undefined;
-    const BroadcastChannel = undefined;
-    const indexedDB = undefined;
-    const caches = undefined;
-    const navigator = undefined;
-    const location = undefined;
-
-    self.onmessage = function(ev) {
-      const logs = [];
-      const customConsole = {
-        log: (...args) => logs.push(args.map(a => typeof a === 'string' ? a : JSON.stringify(a)).join(' '))
-      };
-      try {
-        const factory = new Function(
-          'console', 'fetch', 'XMLHttpRequest', 'WebSocket', 'importScripts',
-          'Worker', 'SharedWorker', 'BroadcastChannel', 'indexedDB', 'caches', 'navigator', 'location',
-          ${JSON.stringify(params.userCode)} + '\\nreturn typeof ' + ${fnName} + ' === "function" ? ' + ${fnName} + ' : null;'
-        );
-        const fn = factory(
-          customConsole, undefined, undefined, undefined, undefined,
-          undefined, undefined, undefined, undefined, undefined, undefined, undefined
-        );
-        if (typeof fn !== 'function') {
-          self.postMessage({ ok: false, error: 'Function ' + ${fnName} + ' is not defined.', results: [], logs });
-          return;
+    (function() {
+      "use strict";
+      const safePostMessage = self.postMessage.bind(self);
+      // Lock down network, storage, navigation, and message spoofing APIs directly on worker global scope
+      const __blockedApis = [
+        'fetch', 'XMLHttpRequest', 'WebSocket', 'importScripts', 'EventSource',
+        'Worker', 'SharedWorker', 'BroadcastChannel', 'indexedDB', 'caches',
+        'navigator', 'location', 'FileReaderSync', 'openDatabase', 'postMessage'
+      ];
+      for (const __key of __blockedApis) {
+        try {
+          Object.defineProperty(self, __key, {
+            value: undefined,
+            writable: false,
+            configurable: false,
+            enumerable: false,
+          });
+        } catch {
+          try { delete self[__key]; } catch {}
         }
-        const tests = ${serializedTests};
-        const results = tests.map((tc) => {
-          const t0 = performance.now();
-          const actual = fn(...JSON.parse(JSON.stringify(tc.args)));
-          const elapsedMs = Number((performance.now() - t0).toFixed(3));
-          const passed = JSON.stringify(actual) === JSON.stringify(tc.expected);
-          return { label: tc.label, passed, actual, expected: tc.expected, elapsedMs };
-        });
-        self.postMessage({ ok: true, results, logs });
-      } catch (err) {
-        self.postMessage({ ok: false, error: err && err.message ? err.message : String(err), results: [], logs });
       }
-    };
+      const fetch = undefined;
+      const XMLHttpRequest = undefined;
+      const WebSocket = undefined;
+      const importScripts = undefined;
+      const EventSource = undefined;
+      const Worker = undefined;
+      const SharedWorker = undefined;
+      const BroadcastChannel = undefined;
+      const indexedDB = undefined;
+      const caches = undefined;
+      const navigator = undefined;
+      const location = undefined;
+
+      self.onmessage = function(ev) {
+        const logs = [];
+        const customConsole = {
+          log: (...args) => logs.push(args.map(a => typeof a === 'string' ? a : JSON.stringify(a)).join(' '))
+        };
+        try {
+          const factory = new Function(
+            'console', 'fetch', 'XMLHttpRequest', 'WebSocket', 'importScripts',
+            'Worker', 'SharedWorker', 'BroadcastChannel', 'indexedDB', 'caches', 'navigator', 'location', 'postMessage',
+            ${JSON.stringify(params.userCode)} + '\\nreturn typeof ' + ${fnName} + ' === "function" ? ' + ${fnName} + ' : null;'
+          );
+          const fn = factory(
+            customConsole, undefined, undefined, undefined, undefined,
+            undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined
+          );
+          if (typeof fn !== 'function') {
+            safePostMessage({ ok: false, error: 'Function ' + ${fnName} + ' is not defined.', results: [], logs });
+            return;
+          }
+          const tests = ${serializedTests};
+          const results = tests.map((tc) => {
+            const t0 = performance.now();
+            const actual = fn(...JSON.parse(JSON.stringify(tc.args)));
+            const elapsedMs = Number((performance.now() - t0).toFixed(3));
+            const passed = JSON.stringify(actual) === JSON.stringify(tc.expected);
+            return { label: tc.label, passed, actual, expected: tc.expected, elapsedMs };
+          });
+          safePostMessage({ ok: true, results, logs });
+        } catch (err) {
+          safePostMessage({ ok: false, error: err && err.message ? err.message : String(err), results: [], logs });
+        }
+      };
+    })();
   `;
 }
 

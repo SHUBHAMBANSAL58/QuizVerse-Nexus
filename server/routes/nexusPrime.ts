@@ -551,14 +551,22 @@ export function createNexusPrimeRouter(): Router {
             .map((line: string) => line.trim())
             .filter(Boolean)
         : [];
-    const audit = runAndPersistTruthAudit(req.user!.id, {
-      subject,
-      taskId: typeof req.body?.taskId === 'string' ? req.body.taskId : null,
-      claims,
-      sourceText: typeof req.body?.sourceText === 'string' ? req.body.sourceText : undefined,
-      quizId: typeof req.body?.quizId === 'string' ? req.body.quizId : undefined,
-    });
-    res.status(201).json({ audit });
+    try {
+      const audit = runAndPersistTruthAudit(req.user!.id, {
+        userRole: req.user!.role,
+        subject,
+        taskId: typeof req.body?.taskId === 'string' ? req.body.taskId : null,
+        claims,
+        sourceText: typeof req.body?.sourceText === 'string' ? req.body.sourceText : undefined,
+        quizId: typeof req.body?.quizId === 'string' ? req.body.quizId : undefined,
+      });
+      res.status(201).json({ audit });
+    } catch (err) {
+      const status = (err as Error & { statusCode?: number }).statusCode;
+      res.status(status === 403 || status === 404 ? status : 400).json({
+        error: err instanceof Error ? err.message : 'Unable to execute truth audit.',
+      });
+    }
   });
 
   // TITAN Holodeck 3D Scenes

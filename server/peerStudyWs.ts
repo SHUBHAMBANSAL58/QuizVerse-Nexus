@@ -309,7 +309,7 @@ export function extendPeerStudyRoomTtl(
 }
 
 export function attachPeerStudyWebSocket(server: HttpServer) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 
   server.on('upgrade', (req, socket, head) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);

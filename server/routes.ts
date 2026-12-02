@@ -1968,8 +1968,20 @@ export function createApiRouter(): Router {
   });
 
   router.post('/quizzes/:id/difficulty-rating', requireAuth, (req: AuthedRequest, res: Response) => {
-    const quizExists = db.prepare('SELECT id FROM quizzes WHERE id = ?').get(req.params.id);
-    if (!quizExists) return res.status(404).json({ error: 'Quiz not found.' });
+    const quizRow = db
+      .prepare('SELECT id, creator_id, is_published, visibility FROM quizzes WHERE id = ?')
+      .get(req.params.id) as { id: string; creator_id: string; is_published: number; visibility: string } | undefined;
+    if (!quizRow) return res.status(404).json({ error: 'Quiz not found.' });
+    const access = canUserAccessQuiz(
+      {
+        id: quizRow.id,
+        creatorId: quizRow.creator_id,
+        isPublished: Boolean(quizRow.is_published),
+        visibility: quizRow.visibility as QuizVisibility,
+      },
+      req.user,
+    );
+    if (!access.allowed) return res.status(403).json({ error: access.reason || 'Access denied.' });
 
     const perceivedDifficulty = Math.max(1, Math.min(5, Math.round(Number(req.body?.perceivedDifficulty) || 3)));
     const comment = String(req.body?.comment || '').trim().slice(0, 300);
@@ -1992,7 +2004,22 @@ export function createApiRouter(): Router {
     });
   });
 
-  router.get('/quizzes/:id/peer-reviews', (req, res) => {
+  router.get('/quizzes/:id/peer-reviews', (req: AuthedRequest, res: Response) => {
+    const quizRow = db
+      .prepare('SELECT id, creator_id, is_published, visibility FROM quizzes WHERE id = ?')
+      .get(req.params.id) as { id: string; creator_id: string; is_published: number; visibility: string } | undefined;
+    if (!quizRow) return res.status(404).json({ error: 'Quiz not found.' });
+    const access = canUserAccessQuiz(
+      {
+        id: quizRow.id,
+        creatorId: quizRow.creator_id,
+        isPublished: Boolean(quizRow.is_published),
+        visibility: quizRow.visibility as QuizVisibility,
+      },
+      req.user,
+    );
+    if (!access.allowed) return res.status(403).json({ error: access.reason || 'Access denied.' });
+
     const peerReviews = db
       .prepare(`
         SELECT id, quiz_id as quizId, reviewer_id as reviewerId, reviewer_name as reviewerName,
@@ -2005,10 +2032,22 @@ export function createApiRouter(): Router {
   });
 
   router.post('/quizzes/:id/peer-reviews', requireAuth, (req: AuthedRequest, res: Response) => {
-    const quizRow = db.prepare('SELECT id, title FROM quizzes WHERE id = ?').get(req.params.id) as
-      | { id: string; title: string }
+    const quizRow = db
+      .prepare('SELECT id, title, creator_id, is_published, visibility FROM quizzes WHERE id = ?')
+      .get(req.params.id) as
+      | { id: string; title: string; creator_id: string; is_published: number; visibility: string }
       | undefined;
     if (!quizRow) return res.status(404).json({ error: 'Quiz not found.' });
+    const access = canUserAccessQuiz(
+      {
+        id: quizRow.id,
+        creatorId: quizRow.creator_id,
+        isPublished: Boolean(quizRow.is_published),
+        visibility: quizRow.visibility as QuizVisibility,
+      },
+      req.user,
+    );
+    if (!access.allowed) return res.status(403).json({ error: access.reason || 'Access denied.' });
 
     const rating = Math.max(1, Math.min(5, Math.round(Number(req.body?.rating) || 5)));
     const clarityScore = Math.max(1, Math.min(5, Math.round(Number(req.body?.clarityScore) || 5)));

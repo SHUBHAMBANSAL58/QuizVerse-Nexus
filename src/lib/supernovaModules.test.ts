@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { computeTwoParameterIrtSummary } from './psychometrics';
 import { composeAssessmentFromPool, parseScenarioBrief } from './assessmentComposer';
 import {
+  CODING_CHALLENGES,
+  buildSandboxedWorkerSource,
   buildSimulationQuizQuestions,
   simulateAlgorithmTrace,
   simulateChemistryReaction,
@@ -268,3 +271,54 @@ test('tutoringPersonas resolves personas and evaluateTeachBackLocally checks cau
   assert.ok(evalResult.conceptualAccuracyScore >= 75);
   assert.ok(evalResult.strengths.length >= 2);
 });
+
+test('buildSandboxedWorkerSource permanently neutralizes fetch/WebSocket/storage/postMessage on worker global while running valid code', () => {
+  const posted: unknown[] = [];
+  const fakeWorkerGlobal: Record<string, unknown> = {
+    fetch: () => 'SHOULD_BE_BLOCKED',
+    XMLHttpRequest: function FakeXHR() {},
+    WebSocket: function FakeWS() {},
+    importScripts: () => {},
+    indexedDB: { open: () => {} },
+    navigator: { userAgent: 'mock' },
+    location: { href: 'https://quizverse.local' },
+    postMessage: (msg: unknown) => posted.push(msg),
+    performance,
+  };
+  fakeWorkerGlobal.self = fakeWorkerGlobal;
+
+  const probeSource = buildSandboxedWorkerSource({
+    userCode: `
+      function twoSum(nums, target) {
+        const escapedFetch = Function('return self')().fetch;
+        const escapedPost = Function('return self')().postMessage;
+        if (typeof escapedFetch !== 'undefined' || typeof escapedPost !== 'undefined') {
+          throw new Error('Global escape detected');
+        }
+        const seen = new Map();
+        for (let i = 0; i < nums.length; i++) {
+          const need = target - nums[i];
+          if (seen.has(need)) return [seen.get(need), i];
+          seen.set(nums[i], i);
+        }
+        return [];
+      }
+    `,
+    functionName: 'twoSum',
+    testCases: CODING_CHALLENGES[0].testCases,
+  });
+
+  vm.runInNewContext(probeSource, fakeWorkerGlobal);
+  assert.equal(typeof fakeWorkerGlobal.onmessage, 'function');
+  assert.equal(fakeWorkerGlobal.fetch, undefined);
+  assert.equal(fakeWorkerGlobal.WebSocket, undefined);
+  assert.equal(fakeWorkerGlobal.indexedDB, undefined);
+  assert.equal(fakeWorkerGlobal.postMessage, undefined);
+
+  (fakeWorkerGlobal.onmessage as (ev: { data: unknown }) => void)({ data: {} });
+  assert.equal(posted.length, 1);
+  const outcome = posted[0] as { ok: boolean; results: Array<{ passed: boolean }> };
+  assert.equal(outcome.ok, true);
+  assert.ok(outcome.results.every((r) => r.passed));
+});
+

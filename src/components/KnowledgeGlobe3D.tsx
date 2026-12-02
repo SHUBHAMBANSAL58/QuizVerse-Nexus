@@ -61,7 +61,7 @@ export function KnowledgeGlobe3D({ reducedMotion, onSelectDomain }: KnowledgeGlo
     renderer.toneMappingExposure = 1.1;
     renderer.shadowMap.enabled = false;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);

@@ -751,10 +751,15 @@ export async function executeTypedNexusTool(
 
       case 'get_assessment_results': {
         const quizId = String(rawArgs.quizId || '').trim();
-        const quizRow = db.prepare('SELECT id, title, creator_id FROM quizzes WHERE id = ?').get(quizId) as
-          | { id: string; title: string; creator_id: string }
+        const quizRow = db.prepare('SELECT id, title, creator_id, is_published, visibility FROM quizzes WHERE id = ?').get(quizId) as
+          | { id: string; title: string; creator_id: string; is_published: number; visibility: string }
           | undefined;
         if (!quizRow) throw new Error(`Quiz "${quizId}" not found.`);
+        const isOwnerOrAdmin = quizRow.creator_id === ctx.userId || ctx.userRole === 'admin';
+        const isPublicPublished = Boolean(quizRow.is_published) && quizRow.visibility === 'public';
+        if (!isOwnerOrAdmin && !isPublicPublished) {
+          throw new Error('Permission denied: assessment analytics are private.');
+        }
         const stats = db
           .prepare(`
             SELECT COUNT(*) as attemptCount,
@@ -1066,6 +1071,7 @@ export async function executeTypedNexusTool(
         const subject = String(rawArgs.subject || 'Verification Check').trim().slice(0, 120);
         const claims = Array.isArray(rawArgs.claims) ? rawArgs.claims.map(String) : [];
         const audit = runAndPersistTruthAudit(ctx.userId, {
+          userRole: ctx.userRole,
           subject,
           taskId: ctx.taskId,
           claims,

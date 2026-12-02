@@ -171,7 +171,7 @@ export function OmniverseWorldViewport({
     renderer.toneMappingExposure = 1.1;
     renderer.shadowMap.enabled = !isSoftwareGl && cfg.enableShadows;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const onContextLost = (ev: Event) => {

@@ -356,13 +356,21 @@ export function createOmniverseRouter(): Router {
     res.status(201).json({ room });
   });
 
-  router.get('/omniverse/spatial-rooms/:code', requireAuth, (req: AuthedRequest, res: Response) => {
+  router.get('/omniverse/spatial-rooms/:code', requireAuth, rateLimit('spatial_room_code', 40, 60_000), (req: AuthedRequest, res: Response) => {
     const room = getSpatialRoomByCode(String(req.params.code));
     if (!room) return res.status(404).json({ error: 'Spatial room not found.' });
+    const isAllowed =
+      !room.isPrivate ||
+      room.hostUserId === req.user!.id ||
+      req.user!.role === 'admin' ||
+      room.participants.some((p) => p.userId === req.user!.id);
+    if (!isAllowed) {
+      return res.status(403).json({ error: 'Join this private spatial room with the room invite code first.' });
+    }
     res.json({ room });
   });
 
-  router.post('/omniverse/spatial-rooms/:code/action', requireAuth, (req: AuthedRequest, res: Response) => {
+  router.post('/omniverse/spatial-rooms/:code/action', requireAuth, rateLimit('spatial_room_code', 60, 60_000), (req: AuthedRequest, res: Response) => {
     try {
       const action = String(req.body?.action || 'join');
       if (!['join', 'add_annotation', 'add_object', 'toggle_lock', 'toggle_recording'].includes(action)) {

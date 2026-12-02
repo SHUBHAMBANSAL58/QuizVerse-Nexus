@@ -410,6 +410,7 @@ export function revokeCommandMeshConnector(userId: string, connectorId: string) 
 export function runAndPersistTruthAudit(
   userId: string,
   params: {
+    userRole?: string;
     subject: string;
     taskId?: string | null;
     claims?: string[];
@@ -426,6 +427,23 @@ export function runAndPersistTruthAudit(
   }> = [];
 
   if (params.quizId) {
+    const quizRow = db
+      .prepare('SELECT id, creator_id FROM quizzes WHERE id = ?')
+      .get(params.quizId) as { id: string; creator_id: string } | undefined;
+    if (!quizRow) {
+      const err = new Error(`Quiz "${params.quizId}" not found.`) as Error & { statusCode?: number };
+      err.statusCode = 404;
+      throw err;
+    }
+    const isOwnerOrAdmin = quizRow.creator_id === userId || params.userRole === 'admin';
+    if (!isOwnerOrAdmin) {
+      const err = new Error('Only the quiz owner or an administrator can run a key-level truth audit on this assessment.') as Error & {
+        statusCode?: number;
+      };
+      err.statusCode = 403;
+      throw err;
+    }
+
     const qRows = db
       .prepare('SELECT id, type, title, options_json, correct_answer_json FROM questions WHERE quiz_id = ?')
       .all(params.quizId) as Array<Record<string, unknown>>;

@@ -1,7 +1,16 @@
 node_modules/
 build/
 dist/
+dev-dist/
 coverage/
+data/
+*.db
+*.db-wal
+*.db-shm
+.playwright-cli/
+*.pem
+*.key
+*service-account*.json
 .DS_Store
 *.log
 .env*

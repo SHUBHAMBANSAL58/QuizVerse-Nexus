@@ -384,7 +384,7 @@ export function getArenaTelemetry(): { activeRooms: number; connectedSockets: nu
 }
 
 export function attachArenaWebSocket(server: HttpServer) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
 
   server.on('upgrade', (req, socket, head) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);

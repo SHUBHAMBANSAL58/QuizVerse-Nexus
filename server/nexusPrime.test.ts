@@ -585,3 +585,98 @@ test('TITAN PROTOCOL ∞: Swarm wave execution, step reorder, Holodeck share, Sk
   assert.equal(memDeleted.data.ok, true);
 });
 
+test('Security hardening: cross-user denial on private quiz truth audit, assessment stats, peer reviews, difficulty ratings, and private spatial rooms', async () => {
+  const ownerRes = await reqJson<{ token: string; user: { id: string } }>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Private Owner',
+      email: 'sec-owner@nexus.edu',
+      password: 'Password123!',
+      role: 'creator',
+    }),
+  });
+  assert.equal(ownerRes.status, 201);
+  const ownerToken = ownerRes.data.token;
+
+  const intruderRes = await reqJson<{ token: string; user: { id: string } }>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Unauthorized Peer',
+      email: 'sec-peer@nexus.edu',
+      password: 'Password123!',
+      role: 'student',
+    }),
+  });
+  assert.equal(intruderRes.status, 201);
+  const intruderToken = intruderRes.data.token;
+
+  // Owner creates an unpublished draft quiz
+  const draftRes = await reqJson<{ result: { quizId: string } }>('/api/nexus-prime/tools/create_quiz_draft', {
+    method: 'POST',
+    token: ownerToken,
+    body: JSON.stringify({ args: { title: 'Confidential Midterm Key' } }),
+  });
+  assert.equal(draftRes.status, 200);
+  const privateQuizId = draftRes.data.result.quizId;
+  assert.ok(privateQuizId);
+
+  // Intruder cannot trigger Truth Audit against owner's private quiz
+  const truthProbe = await reqJson('/api/nexus-prime/truth/verify', {
+    method: 'POST',
+    token: intruderToken,
+    body: JSON.stringify({ subject: 'Key Probe', quizId: privateQuizId }),
+  });
+  assert.equal(truthProbe.status, 403);
+
+  // Intruder cannot invoke get_assessment_results tool against unpublished quiz
+  const statsProbe = await reqJson<{ status: string }>('/api/nexus-prime/tools/get_assessment_results', {
+    method: 'POST',
+    token: intruderToken,
+    body: JSON.stringify({ args: { quizId: privateQuizId } }),
+  });
+  assert.equal(statsProbe.status, 400);
+  assert.equal(statsProbe.data.status, 'failed');
+
+  // Intruder cannot read/write peer reviews or difficulty ratings on unpublished quiz
+  const reviewRead = await reqJson(`/api/quizzes/${privateQuizId}/peer-reviews`, { token: intruderToken });
+  assert.equal(reviewRead.status, 403);
+
+  const reviewWrite = await reqJson(`/api/quizzes/${privateQuizId}/peer-reviews`, {
+    method: 'POST',
+    token: intruderToken,
+    body: JSON.stringify({ alignmentScore: 5, clarityScore: 5, fairnessScore: 5, feedback: 'Probe' }),
+  });
+  assert.equal(reviewWrite.status, 403);
+
+  const ratingWrite = await reqJson(`/api/quizzes/${privateQuizId}/difficulty-rating`, {
+    method: 'POST',
+    token: intruderToken,
+    body: JSON.stringify({ rating: 5 }),
+  });
+  assert.equal(ratingWrite.status, 403);
+
+  // Owner creates a private Omniverse spatial room; unjoined intruder is rejected with 403
+  const roomRes = await reqJson<{ room: { roomCode: string } }>('/api/omniverse/spatial-rooms', {
+    method: 'POST',
+    token: ownerToken,
+    body: JSON.stringify({ title: 'Locked Lab Briefing', isPrivate: true }),
+  });
+  assert.equal(roomRes.status, 201);
+  const roomCode = roomRes.data.room.roomCode;
+
+  const roomProbe = await reqJson(`/api/omniverse/spatial-rooms/${roomCode}`, { token: intruderToken });
+  assert.equal(roomProbe.status, 403);
+
+  // Joining via explicit invite code grants membership and allows reading
+  const roomJoin = await reqJson(`/api/omniverse/spatial-rooms/${roomCode}/action`, {
+    method: 'POST',
+    token: intruderToken,
+    body: JSON.stringify({ action: 'join' }),
+  });
+  assert.equal(roomJoin.status, 200);
+
+  const roomAfterJoin = await reqJson(`/api/omniverse/spatial-rooms/${roomCode}`, { token: intruderToken });
+  assert.equal(roomAfterJoin.status, 200);
+});
+
+

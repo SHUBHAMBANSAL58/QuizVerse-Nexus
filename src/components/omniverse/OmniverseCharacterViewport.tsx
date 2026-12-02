@@ -64,7 +64,7 @@ export function OmniverseCharacterViewport({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const onContextLost = (ev: Event) => {

@@ -123,7 +123,7 @@ export function TitanHolodeckPanel({ initialScenes, onSceneChanged }: TitanHolod
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();

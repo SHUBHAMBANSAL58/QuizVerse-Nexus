@@ -148,7 +148,7 @@ export function NexusVisualCore({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const handleContextLost = (ev: Event) => {

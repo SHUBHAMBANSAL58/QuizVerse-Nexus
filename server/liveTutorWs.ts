@@ -11,7 +11,7 @@ export function getLiveTutorActiveCount(): number {
 }
 
 export function attachLiveTutorWebSocket(server: HttpServer) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
 
   server.on('upgrade', (req, socket, head) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -139,19 +139,48 @@ export function attachLiveTutorWebSocket(server: HttpServer) {
         }
       });
 
+    let msgWindowStart = Date.now();
+    let msgWindowCount = 0;
+
     clientWs.on('message', (raw) => {
       if (closed) return;
+      const nowMs = Date.now();
+      if (nowMs - msgWindowStart > 5000) {
+        msgWindowStart = nowMs;
+        msgWindowCount = 0;
+      }
+      msgWindowCount += 1;
+      if (msgWindowCount > 120) {
+        if (clientWs.readyState === WebSocket.OPEN) {
+          clientWs.send(JSON.stringify({ type: 'error', message: 'Live Tutor rate limit exceeded.' }));
+        }
+        return;
+      }
+
+      const rawText = raw.toString();
+      if (rawText.length > 200_000) {
+        return;
+      }
+
       let msg: { audio?: string; text?: string };
       try {
-        msg = JSON.parse(raw.toString()) as { audio?: string; text?: string };
+        const parsed = JSON.parse(rawText);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return;
+        }
+        msg = parsed as { audio?: string; text?: string };
       } catch {
+        return;
+      }
+
+      if (typeof msg.audio === 'string' && msg.audio.length > 131_072) {
         return;
       }
 
       sessionPromise
         .then((session) => {
           if (closed) return;
-          if (typeof msg.audio === 'string' && msg.audio.length > 0) {
+          if (typeof msg.audio === 'string' && msg.audio.length > 0 && msg.audio.length <= 131_072) {
             session.sendRealtimeInput({
               audio: { data: msg.audio, mimeType: 'audio/pcm;rate=16000' },
             });
